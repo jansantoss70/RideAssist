@@ -1,0 +1,81 @@
+package br.com.rideassist.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
+import br.com.rideassist.capture.ScreenCaptureService
+import br.com.rideassist.diagnostics.DiagnosticsLogger
+import br.com.rideassist.state.MonitoringState
+import br.com.rideassist.state.MonitoringStatus
+
+class MainActivity : ComponentActivity() {
+
+    private val vm: SettingsViewModel by viewModels()
+
+    private val captureLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val data = res.data
+            if (res.resultCode == RESULT_OK && data != null) {
+                ScreenCaptureService.start(this, res.resultCode, data)
+            } else {
+                MonitoringState.set(MonitoringStatus.Interrupted("Permissão de captura de tela negada."))
+            }
+        }
+
+    private val notificationLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { launchCapture() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        DiagnosticsLogger.init(this)
+        setContent {
+            val settings by vm.settings.collectAsState()
+            val status by MonitoringState.status.collectAsState()
+            val diag by DiagnosticsLogger.recent.collectAsState()
+            settings?.let { s ->
+                SettingsScreen(
+                    settings = s, status = status, diagnostics = diag,
+                    onSave = vm::save,
+                    onStart = ::startFlow,
+                    onStop = { ScreenCaptureService.stop(this); MonitoringState.set(MonitoringStatus.Idle) },
+                    onClearDiagnostics = DiagnosticsLogger::clear,
+                )
+            }
+        }
+    }
+
+    /** 1) sobreposição  2) notificação (Android 13+)  3) consentimento oficial de captura. */
+    private fun startFlow() {
+        if (!Settings.canDrawOverlays(this)) {
+            Toast.makeText(this, "Permita \"Sobrepor a outros apps\" e toque em Iniciar novamente.", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        launchCapture()
+    }
+
+    private fun launchCapture() {
+        MonitoringState.set(MonitoringStatus.Starting)
+        val mpm = getSystemService(MediaProjectionManager::class.java)
+        captureLauncher.launch(mpm.createScreenCaptureIntent())
+    }
+}

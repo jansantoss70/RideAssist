@@ -28,7 +28,7 @@ android {
     buildFeatures { compose = true }
 }
 
-dependencies {
+dependencies {\n    // Google Play Billing: mensalidade Jan Car Premium (produto deve ser cadastrado no Play Console).\n    implementation("com.android.billingclient:billing:9.2.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")

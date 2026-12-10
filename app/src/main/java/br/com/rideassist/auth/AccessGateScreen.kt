@@ -80,6 +80,7 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
             qrError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 onClick = {
+                    android.widget.Toast.makeText(context, "Abrindo o checkout do Jan Car Premium…", android.widget.Toast.LENGTH_SHORT).show()
                     scope.launch {
                         creatingSubscription = true
                         subscriptionError = null
@@ -88,8 +89,10 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl))
                             context.startActivity(intent)
                         } catch (e: Exception) {
-                            subscriptionError = e.message
+                            val message = e.message
                                 ?: "Não foi possível abrir o pagamento. Verifique sua conexão e tente novamente."
+                            subscriptionError = message
+                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
                         } finally {
                             creatingSubscription = false
                         }

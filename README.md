@@ -1,4 +1,4 @@
-# Ride Assist — assistente de rentabilidade para Uber Driver (Android)
+# Jan Car — assistente de rentabilidade para Uber Driver (Android)
 
 > **STATUS: código-fonte escrito mas NÃO compilado nem executado.** Foi gerado em um ambiente sem
 > Android SDK/Gradle/rede. Espere pequenos erros de compilação na primeira build; corrija-os no
@@ -8,7 +8,7 @@
 Captura a tela (MediaProjection, com consentimento oficial), roda OCR local (ML Kit), extrai valor/distâncias/tempos
 da oferta, calcula **saldo após combustível** (não é lucro líquido) e mostra ACEITAR / NÃO COMPENSA / ANÁLISE INCOMPLETA /
 NÃO FOI POSSÍVEL ANALISAR em um painel flutuante. **Nunca aceita, recusa ou clica em nada.**
-O app não declara permissão INTERNET: nenhum dado sai do aparelho.
+A versão original processava a análise localmente. A versão comercial em preparação declara permissão INTERNET para permitir integrações futuras; autenticação, assinatura e pagamentos ainda exigem configurar e validar um backend seguro.
 
 ## Arquitetura (`app/src/main/java/br/com/rideassist`)
 | Pacote | Responsabilidade |
@@ -45,6 +45,14 @@ O app não declara permissão INTERNET: nenhum dado sai do aparelho.
 - **Rotação de tela** não é tratada (uso em retrato).
 - **Políticas:** verifique os termos do Uber e do Android/Google Play para apps de sobreposição/captura antes de usar ou distribuir.
 
+
+## Versão comercial Jan Car (em desenvolvimento)
+
+- Nome exibido: **Jan Car**; identidade visual preta e dourada.
+- Plano pretendido: R$ 9,90/mês, com 3 dias de teste grátis e pagamentos Pix/cartão.
+- A tela apresenta a oferta comercial, mas **não processa pagamentos nem autentica usuários ainda**. Não libere o app comercialmente com base apenas na interface.
+- Para ativar autenticação e assinatura reais, configure um backend com verificação de identidade, período de teste calculado no servidor, webhook de pagamento verificado e consulta de entitlement pelo app. Credenciais privadas devem ficar exclusivamente no servidor/gerenciador de segredos, nunca no APK.
+- Não marque uma assinatura como ativa pelo retorno do aplicativo ou por uma tela de checkout. O backend deve validar o pagamento com o provedor antes de liberar os recursos.
 
 ## Correção de build (dezembro/2026)
 

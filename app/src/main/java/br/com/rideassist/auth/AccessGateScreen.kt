@@ -1,5 +1,7 @@
 package br.com.rideassist.auth
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,12 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import java.time.Instant
 
 @Composable
-fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOut: () -> Unit, onSubscribe: () -> Unit) {
+fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOut: () -> Unit) {
     var busy by remember { mutableStateOf(true) }
     var state by remember { mutableStateOf<AccessState?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -21,7 +24,10 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
     var showQr by remember { mutableStateOf(false) }
     var creatingQr by remember { mutableStateOf(false) }
     var qrError by remember { mutableStateOf<String?>(null) }
+    var creatingSubscription by remember { mutableStateOf(false) }
+    var subscriptionError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     fun refresh() {
         scope.launch {
@@ -43,7 +49,7 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
             if (busy) CircularProgressIndicator()
             Text(state?.message ?: "Verificando sua assinatura…")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Pagamento único: R$ 9,99 por 30 dias, sem renovação automática.")
+            Text("Pagamento único: R$ 9,90 por 30 dias, sem renovação automática.")
             Button(
                 onClick = {
                     val existing = qrCheckout
@@ -65,24 +71,45 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                         }
                     }
                 },
-                enabled = !busy && !creatingQr,
+                enabled = !busy && !creatingQr && !creatingSubscription,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (creatingQr) CircularProgressIndicator()
-                else Text("Pagar R$ 9,99 via QR (30 dias)")
+                else Text("Pagar R$ 9,90 via Pix (30 dias)")
             }
             qrError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(
+                onClick = {
+                    scope.launch {
+                        creatingSubscription = true
+                        subscriptionError = null
+                        try {
+                            val checkoutUrl = repository.createSubscriptionCheckout()
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl))
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            subscriptionError = e.message
+                                ?: "Não foi possível abrir o pagamento. Verifique sua conexão e tente novamente."
+                        } finally {
+                            creatingSubscription = false
+                        }
+                    }
+                },
+                enabled = !busy && !creatingQr && !creatingSubscription,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (creatingSubscription) CircularProgressIndicator()
+                else Text("Ativar Premium mensal • R$ 9,90")
+            }
+            subscriptionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             OutlinedButton(
                 onClick = { refresh() },
-                enabled = !busy && !creatingQr,
+                enabled = !busy && !creatingQr && !creatingSubscription,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Já paguei — verificar Premium") }
-            TextButton(onClick = onSubscribe, enabled = !busy && !creatingQr, modifier = Modifier.fillMaxWidth()) {
-                Text("Prefiro assinatura mensal com renovação automática")
-            }
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta") }
             Text(
-                "O QR é uma cobrança avulsa. O Premium só será liberado depois que o servidor validar a notificação do Mercado Pago.",
+                "O Pix é uma cobrança avulsa. A assinatura mensal renova automaticamente. O Premium só será liberado depois que o servidor validar o pagamento.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

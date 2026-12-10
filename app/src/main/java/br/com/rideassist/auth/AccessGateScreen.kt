@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,7 +18,13 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 @Composable
-fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOut: () -> Unit) {
+fun AccessGateScreen(
+    repository: AuthRepository,
+    onAllowed: () -> Unit,
+    onSignOut: () -> Unit,
+    autoContinueWhenAllowed: Boolean = true,
+    showBackButton: Boolean = false,
+) {
     var busy by remember { mutableStateOf(true) }
     var state by remember { mutableStateOf<AccessState?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -35,7 +43,7 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
             error = null
             try {
                 state = repository.accessState()
-                if (state?.allowed == true) onAllowed()
+                if (autoContinueWhenAllowed && state?.allowed == true) onAllowed()
             } catch (e: Exception) {
                 error = e.message ?: "Não foi possível verificar o acesso."
             } finally { busy = false }
@@ -44,12 +52,12 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
 
     LaunchedEffect(Unit) { refresh() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("JAN CAR PREMIUM", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
             if (busy) CircularProgressIndicator()
             Text(state?.message ?: "Verificando sua assinatura…")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Pagamento único: R$ 9,90 por 30 dias, sem renovação automática.")
+            Text("Assinatura mensal: R$ 9,90/mês com renovação automática. Também existe opção de Pix avulso por 30 dias.")
             Button(
                 onClick = {
                     val existing = qrCheckout
@@ -75,7 +83,7 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (creatingQr) CircularProgressIndicator()
-                else Text("Pagar R$ 9,90 via Pix (30 dias)")
+                else Text("Pagar R$ 9,90 via Pix (30 dias, sem renovação)")
             }
             qrError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
@@ -102,7 +110,7 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (creatingSubscription) CircularProgressIndicator()
-                else Text("Ativar Premium mensal • R$ 9,90")
+                else Text("ATIVAR ASSINATURA • R$ 9,90/mês")
             }
             subscriptionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             OutlinedButton(
@@ -110,6 +118,9 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                 enabled = !busy && !creatingQr && !creatingSubscription,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Já paguei — verificar Premium") }
+            if (showBackButton) {
+                OutlinedButton(onClick = onAllowed, modifier = Modifier.fillMaxWidth()) { Text("Voltar ao app") }
+            }
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta") }
             Text(
                 "O Pix é uma cobrança avulsa. A assinatura mensal renova automaticamente. O Premium só será liberado depois que o servidor validar o pagamento.",

@@ -148,7 +148,7 @@ fun SettingsScreen(
                 SectionCard("JAN CAR PREMIUM") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("R$ 19,90", color = JanGreen, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("R$ 9,99", color = JanGreen, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                             Text("por mês • renovação automática", color = JanMuted, fontSize = 12.sp)
                         }
                         Surface(color = Color(0xFF183D30), shape = RoundedCornerShape(12.dp)) {

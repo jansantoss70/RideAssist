@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     auto_recurring: {
       frequency: 1,
       frequency_type: "months",
-      transaction_amount: 9.99,
+      transaction_amount: 9.90,
       currency_id: "BRL",
     },
     status: "pending",

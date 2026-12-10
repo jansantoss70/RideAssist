@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Necessária para autenticação e validação remota de assinatura quando o backend estiver configurado. -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sem permissão INTERNET: o app não consegue enviar dados para fora do aparelho. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
@@ -12,7 +11,7 @@
         android:allowBackup="false"
         android:icon="@android:drawable/sym_def_app_icon"
         android:label="@string/app_name"
-        android:theme="@style/Theme.JanCar">
+        android:theme="@style/Theme.RideAssist">
 
         <activity
             android:name=".ui.MainActivity"

@@ -106,7 +106,7 @@ class AuthRepository(context: Context) {
             QrCheckout(
                 orderId = json["order_id"]?.jsonPrimitive?.content ?: error("ID do pedido ausente."),
                 qrData = json["qr_data"]?.jsonPrimitive?.content ?: error("Código QR ausente."),
-                amount = json["amount"]?.jsonPrimitive?.content ?: "9.99",
+                amount = json["amount"]?.jsonPrimitive?.content ?: "9.90",
                 currency = json["currency"]?.jsonPrimitive?.content ?: "BRL",
                 expiresAt = json["expires_at"]?.jsonPrimitive?.content ?: error("Validade do QR ausente."),
             )

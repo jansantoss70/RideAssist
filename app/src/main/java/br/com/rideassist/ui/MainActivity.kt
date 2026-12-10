@@ -57,6 +57,13 @@ class MainActivity : ComponentActivity() {
                     onAllowed = { stage = "main" },
                     onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } }
                 )
+                "premium" -> AccessGateScreen(
+                    repository = authRepository,
+                    onAllowed = { stage = "main" },
+                    onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } },
+                    autoContinueWhenAllowed = false,
+                    showBackButton = true,
+                )
                 else -> {
                     val settings by vm.settings.collectAsState()
                     val status by MonitoringState.status.collectAsState()
@@ -68,6 +75,7 @@ class MainActivity : ComponentActivity() {
                             onStart = ::startFlow,
                             onStop = { ScreenCaptureService.stop(this); MonitoringState.set(MonitoringStatus.Idle) },
                             onClearDiagnostics = DiagnosticsLogger::clear,
+                            onManagePremium = { stage = "premium" },
                         )
                     }
                 }

@@ -55,17 +55,7 @@ class MainActivity : ComponentActivity() {
                 "access" -> AccessGateScreen(
                     repository = authRepository,
                     onAllowed = { stage = "main" },
-                    onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } },
-                    onSubscribe = {
-                        scope.launch {
-                            try {
-                                val checkoutUrl = authRepository.createSubscriptionCheckout()
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl)))
-                            } catch (e: Exception) {
-                                Toast.makeText(this@MainActivity, e.message ?: "Não foi possível abrir o pagamento.", Toast.LENGTH_LONG).show()
-                            }
-                        }
-                    }
+                    onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } }
                 )
                 else -> {
                     val settings by vm.settings.collectAsState()

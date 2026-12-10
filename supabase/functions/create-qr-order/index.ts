@@ -111,6 +111,7 @@ Deno.serve(async (req: Request) => {
         title: "Jan Car Premium - 30 dias",
         unit_price: "9.90",
         quantity: 1,
+        unit_measure: "unit",
       }],
     }),
   });
@@ -122,7 +123,7 @@ Deno.serve(async (req: Request) => {
   if (!mpResponse.ok || typeof result?.id !== "string" || !qrData) {
     await admin.from("mp_qr_orders").update({ status: "failed", updated_at: new Date().toISOString() })
       .eq("external_reference", externalReference);
-    // Sanitized diagnostics only; never log credentials or full payment payloads.
+    // Sanitized diagnostics only: never log access tokens or full payment payloads.
     const providerMessage = typeof result?.message === "string" ? result.message : null;
     const providerError = typeof result?.error === "string" ? result.error : null;
     const providerCauses = Array.isArray(result?.cause)
@@ -132,11 +133,19 @@ Deno.serve(async (req: Request) => {
           type: item?.type ?? null,
         }))
       : [];
+    const providerErrors = Array.isArray(result?.errors)
+      ? result.errors.map((item: any) => ({
+          code: item?.code ?? null,
+          message: typeof item?.message === "string" ? item.message : null,
+          details: item?.details ?? item?.description ?? null,
+        }))
+      : [];
     console.error("Mercado Pago QR order creation failed", JSON.stringify({
       http_status: mpResponse.status,
       provider_message: providerMessage,
       provider_error: providerError,
       provider_causes: providerCauses,
+      provider_errors: providerErrors,
       response_keys: Object.keys(result ?? {}),
     }));
     return reply(502, { error: "O Mercado Pago não conseguiu criar a cobrança QR. Tente novamente em instantes." });

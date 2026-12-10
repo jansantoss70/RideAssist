@@ -13,17 +13,20 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
+import br.com.rideassist.auth.AccessGateScreen
+import br.com.rideassist.auth.AuthRepository
+import br.com.rideassist.auth.AuthScreen
 import br.com.rideassist.capture.ScreenCaptureService
 import br.com.rideassist.diagnostics.DiagnosticsLogger
 import br.com.rideassist.state.MonitoringState
 import br.com.rideassist.state.MonitoringStatus
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-
     private val vm: SettingsViewModel by viewModels()
+    private lateinit var authRepository: AuthRepository
 
     private val captureLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -41,18 +44,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DiagnosticsLogger.init(this)
+        authRepository = AuthRepository(applicationContext)
         setContent {
-            val settings by vm.settings.collectAsState()
-            val status by MonitoringState.status.collectAsState()
-            val diag by DiagnosticsLogger.recent.collectAsState()
-            settings?.let { s ->
-                SettingsScreen(
-                    settings = s, status = status, diagnostics = diag,
-                    onSave = vm::save,
-                    onStart = ::startFlow,
-                    onStop = { ScreenCaptureService.stop(this); MonitoringState.set(MonitoringStatus.Idle) },
-                    onClearDiagnostics = DiagnosticsLogger::clear,
+            var stage by remember {
+                mutableStateOf(if (authRepository.isSignedIn()) "access" else "login")
+            }
+            val scope = rememberCoroutineScope()
+            when (stage) {
+                "login" -> AuthScreen(authRepository) { stage = "access" }
+                "access" -> AccessGateScreen(
+                    repository = authRepository,
+                    onAllowed = { stage = "main" },
+                    onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } }
                 )
+                else -> {
+                    val settings by vm.settings.collectAsState()
+                    val status by MonitoringState.status.collectAsState()
+                    val diag by DiagnosticsLogger.recent.collectAsState()
+                    settings?.let { s ->
+                        SettingsScreen(
+                            settings = s, status = status, diagnostics = diag,
+                            onSave = vm::save,
+                            onStart = ::startFlow,
+                            onStop = { ScreenCaptureService.stop(this); MonitoringState.set(MonitoringStatus.Idle) },
+                            onClearDiagnostics = DiagnosticsLogger::clear,
+                        )
+                    }
+                }
             }
         }
     }

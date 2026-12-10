@@ -21,7 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,13 +92,38 @@ fun SettingsScreen(
     val running = status is MonitoringStatus.Active || status is MonitoringStatus.Starting ||
         status is MonitoringStatus.FramesBlocked
 
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+    val premiumGold = Color(0xFFD4AF37)
+    val premiumBlack = Color(0xFF101010)
+    val premiumSurface = Color(0xFF1B1B1B)
+    val premiumScheme = darkColorScheme(
+        primary = premiumGold,
+        onPrimary = premiumBlack,
+        secondary = Color(0xFFE8C85A),
+        background = premiumBlack,
+        surface = premiumSurface,
+        onBackground = Color(0xFFF5F5F5),
+        onSurface = Color(0xFFF5F5F5),
+        outline = Color(0xFF6F612D),
+    )
+    MaterialTheme(colorScheme = premiumScheme) {
         Surface(Modifier.fillMaxSize()) {
             Column(
                 Modifier.systemBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Ride Assist", style = MaterialTheme.typography.headlineSmall)
+                Text("JAN CAR", style = MaterialTheme.typography.headlineSmall, color = premiumGold)
+                Text("ASSISTENTE DE RENTABILIDADE", style = MaterialTheme.typography.labelMedium, color = Color(0xFFBDBDBD))
+                Surface(color = premiumSurface, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Plano Jan Car Premium", color = premiumGold, style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("R$ 9,90", color = Color.White, style = MaterialTheme.typography.headlineMedium)
+                            Text(" / mês", color = Color(0xFFBDBDBD), modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
+                        }
+                        Text("3 dias grátis para novos assinantes • Pix e cartão", color = Color(0xFFBDBDBD), style = MaterialTheme.typography.bodySmall)
+                        Text("A ativação de conta e cobrança será liberada após configurar o servidor seguro de autenticação e pagamentos.", color = Color(0xFFE8C85A), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 Text(
                     when (status) {
                         MonitoringStatus.Idle -> "Monitoramento parado."

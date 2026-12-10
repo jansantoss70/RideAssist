@@ -13,6 +13,19 @@ import kotlinx.serialization.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.android.Android
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.contentType
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.isSuccess
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 private const val SUPABASE_URL = "https://oisgucvethgscaejlkes.supabase.co"
 private const val SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vbbQuv-ecg9GibSTZuuBhg_0OomF4Q-"
@@ -48,6 +61,27 @@ class AuthRepository(context: Context) {
     }
 
     suspend fun signOut() = withContext(Dispatchers.IO) { client.auth.signOut() }
+
+    suspend fun createSubscriptionCheckout(): String = withContext(Dispatchers.IO) {
+        val session = client.auth.currentSessionOrNull()
+            ?: throw IllegalStateException("Sua sessão expirou. Entre novamente.")
+        val http = HttpClient(Android)
+        try {
+            val response = http.post("$SUPABASE_URL/functions/v1/create-subscription") {
+                bearerAuth(session.accessToken)
+                header("apikey", SUPABASE_PUBLISHABLE_KEY)
+                contentType(ContentType.Application.Json)
+                setBody("{}")
+            }
+            val body = response.bodyAsText()
+            if (!response.status.isSuccess()) {
+                val message = runCatching { Json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
+                throw IllegalStateException(message ?: "Não foi possível iniciar a assinatura.")
+            }
+            Json.parseToJsonElement(body).jsonObject["checkout_url"]?.jsonPrimitive?.content
+                ?: throw IllegalStateException("O servidor não retornou o link de pagamento.")
+        } finally { http.close() }
+    }
 
     suspend fun accessState(): AccessState = withContext(Dispatchers.IO) {
         val user = client.auth.currentUserOrNull()

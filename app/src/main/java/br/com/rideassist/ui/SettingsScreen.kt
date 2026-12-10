@@ -83,6 +83,7 @@ fun SettingsScreen(
     onStart: () -> Unit,
     onStop: () -> Unit,
     onClearDiagnostics: () -> Unit,
+    onManagePremium: () -> Unit,
 ) {
     var name by remember(settings) { mutableStateOf(settings.vehicleName) }
     var price by remember(settings) { mutableStateOf(fmt(settings.fuelPricePerLiter)) }
@@ -148,7 +149,7 @@ fun SettingsScreen(
                 SectionCard("JAN CAR PREMIUM") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("R$ 9,99", color = JanGreen, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("R$ 9,90", color = JanGreen, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
                             Text("por mês • renovação automática", color = JanMuted, fontSize = 12.sp)
                         }
                         Surface(color = Color(0xFF183D30), shape = RoundedCornerShape(12.dp)) {
@@ -157,6 +158,9 @@ fun SettingsScreen(
                     }
                     Text("• Análise de ofertas em tempo real\n• Critérios de rentabilidade ajustáveis\n• Histórico local e diagnóstico", color = Color(0xFFD8E2EE), fontSize = 13.sp, lineHeight = 21.sp)
                     Text("Pagamento via Mercado Pago. O Premium é liberado após confirmação segura do pagamento pelo servidor.", color = Color(0xFFFFD27A), fontSize = 12.sp, lineHeight = 17.sp)
+                    Button(onClick = onManagePremium, modifier = Modifier.fillMaxWidth()) {
+                        Text("ATIVAR ASSINATURA • R$ 9,90/mês", fontWeight = FontWeight.Bold)
+                    }
                 }
 
                 SectionCard("STATUS DO MONITORAMENTO") {

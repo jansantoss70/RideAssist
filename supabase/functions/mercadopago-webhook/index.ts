@@ -59,7 +59,7 @@ Deno.serve(async (req: Request) => {
     authorized: "active",
     paused: "past_due",
     cancelled: "cancelled",
-    pending: "trialing",
+    pending: "expired",
   };
   const status = statusMap[String(subscription.status)] ?? "expired";
   const periodEnd = typeof subscription.next_payment_date === "string"

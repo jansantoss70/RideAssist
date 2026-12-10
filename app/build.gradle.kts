@@ -31,6 +31,7 @@ android {
 dependencies {
     // Google Play Billing: mensalidade Jan Car Premium (produto deve ser cadastrado no Play Console).
     implementation("com.android.billingclient:billing:9.2.1")
+    implementation("com.google.zxing:core:3.5.4")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")

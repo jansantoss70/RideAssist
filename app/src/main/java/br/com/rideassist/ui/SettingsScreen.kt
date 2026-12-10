@@ -149,7 +149,7 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("R$ 9,99", color = JanGreen, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("por mês • renovação automática", color = JanMuted, fontSize = 12.sp)
+                            Text("por 30 dias • compra avulsa", color = JanMuted, fontSize = 12.sp)
                         }
                         Surface(color = Color(0xFF183D30), shape = RoundedCornerShape(12.dp)) {
                             Text("PREMIUM", color = JanGreen, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)

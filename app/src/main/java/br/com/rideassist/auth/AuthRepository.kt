@@ -16,7 +16,7 @@ import java.time.Instant
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import io.ktor.client.request.bearerAuth
-import io.ktor.client.request.contentType
+import io.ktor.http.contentType
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody

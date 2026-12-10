@@ -49,10 +49,12 @@ A versão original processava a análise localmente. A versão comercial em prep
 ## Versão comercial Jan Car (em desenvolvimento)
 
 - Nome exibido: **Jan Car**; identidade visual preta e dourada.
-- Plano pretendido: R$ 9,90/mês, com 3 dias de teste grátis e pagamentos Pix/cartão.
-- A tela apresenta a oferta comercial, mas **não processa pagamentos nem autentica usuários ainda**. Não libere o app comercialmente com base apenas na interface.
-- Para ativar autenticação e assinatura reais, configure um backend com verificação de identidade, período de teste calculado no servidor, webhook de pagamento verificado e consulta de entitlement pelo app. Credenciais privadas devem ficar exclusivamente no servidor/gerenciador de segredos, nunca no APK.
-- Não marque uma assinatura como ativa pelo retorno do aplicativo ou por uma tela de checkout. O backend deve validar o pagamento com o provedor antes de liberar os recursos.
+- Plano QR: R$ 9,99 por 30 dias, compra avulsa sem renovação automática.
+- O app autentica com Supabase e solicita um QR dinâmico ao endpoint protegido `create-qr-order`. A order precisa de Access Token e POS configurados no servidor.
+- Segredos necessários no Supabase Edge Functions: `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_QR_EXTERNAL_POS_ID` e `MERCADOPAGO_WEBHOOK_SECRET`. O identificador do POS deve corresponder ao caixa ativo cadastrado no Mercado Pago.
+- O QR é presencial, associado a loja e caixa cadastrados. A tela mostra o código para ser escaneado em outro aparelho; o webhook confirma a order antes de conceder 30 dias.
+- O webhook verifica a assinatura HMAC e consulta a order canônica no Mercado Pago antes de ativar 30 dias no Supabase. Credenciais privadas ficam exclusivamente nos segredos do Supabase, nunca no APK.
+- A compra QR é presencial e deve estar associada a um caixa (POS) cadastrado no Mercado Pago. O aplicativo mostra o código dinâmico; o pagamento só libera Premium após a confirmação do webhook.
 
 ## Correção de build (dezembro/2026)
 

@@ -39,6 +39,12 @@ data class SubscriptionRow(
 
 data class AccessState(val allowed: Boolean, val message: String, val trialEndsAt: String? = null)
 
+data class QrCheckout(
+    val orderId: String,
+    val qrData: String,
+    val expiresAt: String,
+)
+
 class AuthRepository(context: Context) {
     val client = createSupabaseClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) {
         install(Auth)
@@ -80,6 +86,34 @@ class AuthRepository(context: Context) {
             }
             Json.parseToJsonElement(body).jsonObject["checkout_url"]?.jsonPrimitive?.content
                 ?: throw IllegalStateException("O servidor não retornou o link de pagamento.")
+        } finally { http.close() }
+    }
+
+    suspend fun createQrCheckout(requestId: String): QrCheckout = withContext(Dispatchers.IO) {
+        val session = client.auth.currentSessionOrNull()
+            ?: throw IllegalStateException("Sua sessão expirou. Entre novamente.")
+        val http = HttpClient(Android)
+        try {
+            val response = http.post("$SUPABASE_URL/functions/v1/create-qr-order") {
+                bearerAuth(session.accessToken)
+                header("apikey", SUPABASE_PUBLISHABLE_KEY)
+                contentType(ContentType.Application.Json)
+                setBody("""{"request_id":"$requestId"}""")
+            }
+            val body = response.bodyAsText()
+            if (!response.status.isSuccess()) {
+                val message = runCatching { Json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content }.getOrNull()
+                throw IllegalStateException(message ?: "Não foi possível gerar o QR de pagamento.")
+            }
+            val json = Json.parseToJsonElement(body).jsonObject
+            QrCheckout(
+                orderId = json["order_id"]?.jsonPrimitive?.content
+                    ?: throw IllegalStateException("O servidor não retornou o número do pedido."),
+                qrData = json["qr_data"]?.jsonPrimitive?.content
+                    ?: throw IllegalStateException("O servidor não retornou o código QR."),
+                expiresAt = json["expires_at"]?.jsonPrimitive?.content
+                    ?: throw IllegalStateException("O servidor não informou a validade do QR."),
+            )
         } finally { http.close() }
     }
 

@@ -17,12 +17,14 @@ import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
 import br.com.rideassist.auth.AccessGateScreen
 import br.com.rideassist.auth.AuthRepository
+import br.com.rideassist.auth.QrCheckout
 import br.com.rideassist.auth.AuthScreen
 import br.com.rideassist.capture.ScreenCaptureService
 import br.com.rideassist.diagnostics.DiagnosticsLogger
 import br.com.rideassist.state.MonitoringState
 import br.com.rideassist.state.MonitoringStatus
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private val vm: SettingsViewModel by viewModels()
@@ -50,19 +52,34 @@ class MainActivity : ComponentActivity() {
                 mutableStateOf(if (authRepository.isSignedIn()) "access" else "login")
             }
             val scope = rememberCoroutineScope()
+            var qrCheckout by remember { mutableStateOf<QrCheckout?>(null) }
+            var creatingCheckout by remember { mutableStateOf(false) }
+            var checkoutError by remember { mutableStateOf<String?>(null) }
             when (stage) {
                 "login" -> AuthScreen(authRepository) { stage = "access" }
                 "access" -> AccessGateScreen(
                     repository = authRepository,
+                    checkout = qrCheckout,
+                    creatingCheckout = creatingCheckout,
+                    checkoutError = checkoutError,
                     onAllowed = { stage = "main" },
-                    onSignOut = { scope.launch { authRepository.signOut(); stage = "login" } },
+                    onSignOut = {
+                        scope.launch {
+                            authRepository.signOut()
+                            qrCheckout = null
+                            stage = "login"
+                        }
+                    },
                     onSubscribe = {
                         scope.launch {
+                            creatingCheckout = true
+                            checkoutError = null
                             try {
-                                val checkoutUrl = authRepository.createSubscriptionCheckout()
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkoutUrl)))
+                                qrCheckout = authRepository.createQrCheckout(UUID.randomUUID().toString())
                             } catch (e: Exception) {
-                                Toast.makeText(this@MainActivity, e.message ?: "Não foi possível abrir o pagamento.", Toast.LENGTH_LONG).show()
+                                checkoutError = e.message ?: "Não foi possível gerar o QR."
+                            } finally {
+                                creatingCheckout = false
                             }
                         }
                     }

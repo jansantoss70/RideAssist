@@ -156,7 +156,7 @@ fun SettingsScreen(
                         }
                     }
                     Text("• Análise de ofertas em tempo real\n• Critérios de rentabilidade ajustáveis\n• Histórico local e diagnóstico", color = Color(0xFFD8E2EE), fontSize = 13.sp, lineHeight = 21.sp)
-                    Text("Pagamento planejado via Google Play Billing. A assinatura só poderá ser ativada após cadastrar o produto no Play Console e concluir a validação segura das compras.", color = Color(0xFFFFD27A), fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("Pagamento via Mercado Pago. O Premium é liberado após confirmação segura do pagamento pelo servidor.", color = Color(0xFFFFD27A), fontSize = 12.sp, lineHeight = 17.sp)
                 }
 
                 SectionCard("STATUS DO MONITORAMENTO") {

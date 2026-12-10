@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     return reply(200, {
       order_id: checkout.order_id,
       qr_data: checkout.qr_data,
-      amount: "9.99",
+      amount: "9.90",
       currency: "BRL",
       expires_at: checkout.expires_at,
     });
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
       external_reference: externalReference,
       user_id: user.id,
       request_id: requestId,
-      amount: 9.99,
+      amount: 9.90,
       status: "pending",
     }).select("external_reference, order_id, qr_data, status, expires_at").single();
 
@@ -99,17 +99,17 @@ Deno.serve(async (req: Request) => {
     },
     body: JSON.stringify({
       type: "qr",
-      total_amount: "9.99",
+      total_amount: "9.90",
       description: "Jan Car Premium - 30 dias",
       external_reference: externalReference,
       expiration_time: "PT15M",
       config: {
         qr: { external_pos_id: externalPosId, mode: "dynamic" },
       },
-      transactions: { payments: [{ amount: "9.99" }] },
+      transactions: { payments: [{ amount: "9.90" }] },
       items: [{
         title: "Jan Car Premium - 30 dias",
-        unit_price: "9.99",
+        unit_price: "9.90",
         quantity: 1,
       }],
     }),
@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
   return reply(200, {
     order_id: result.id,
     qr_data: qrData,
-    amount: "9.99",
+    amount: "9.90",
     currency: "BRL",
     expires_at: expiresAt,
   });

@@ -122,8 +122,24 @@ Deno.serve(async (req: Request) => {
   if (!mpResponse.ok || typeof result?.id !== "string" || !qrData) {
     await admin.from("mp_qr_orders").update({ status: "failed", updated_at: new Date().toISOString() })
       .eq("external_reference", externalReference);
-    console.error("Mercado Pago QR order creation failed", mpResponse.status);
-    return reply(502, { error: "O Mercado Pago não conseguiu criar a cobrança QR." });
+    // Sanitized diagnostics only; never log credentials or full payment payloads.
+    const providerMessage = typeof result?.message === "string" ? result.message : null;
+    const providerError = typeof result?.error === "string" ? result.error : null;
+    const providerCauses = Array.isArray(result?.cause)
+      ? result.cause.map((item: any) => ({
+          code: item?.code ?? null,
+          description: typeof item?.description === "string" ? item.description : null,
+          type: item?.type ?? null,
+        }))
+      : [];
+    console.error("Mercado Pago QR order creation failed", JSON.stringify({
+      http_status: mpResponse.status,
+      provider_message: providerMessage,
+      provider_error: providerError,
+      provider_causes: providerCauses,
+      response_keys: Object.keys(result ?? {}),
+    }));
+    return reply(502, { error: "O Mercado Pago não conseguiu criar a cobrança QR. Tente novamente em instantes." });
   }
 
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();

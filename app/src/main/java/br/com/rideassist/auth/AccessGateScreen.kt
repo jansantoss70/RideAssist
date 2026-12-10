@@ -10,13 +10,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 @Composable
 fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOut: () -> Unit, onSubscribe: () -> Unit) {
     var busy by remember { mutableStateOf(true) }
     var state by remember { mutableStateOf<AccessState?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var qrCheckout by remember { mutableStateOf<QrCheckout?>(null) }
+    var showQr by remember { mutableStateOf(false) }
+    var creatingQr by remember { mutableStateOf(false) }
+    var qrError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
     fun refresh() {
         scope.launch {
             busy = true
@@ -25,10 +31,11 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
                 state = repository.accessState()
                 if (state?.allowed == true) onAllowed()
             } catch (e: Exception) {
-                error = e.message ?: "Não foi possível verificar a assinatura."
+                error = e.message ?: "Não foi possível verificar o acesso."
             } finally { busy = false }
         }
     }
+
     LaunchedEffect(Unit) { refresh() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -36,15 +43,58 @@ fun AccessGateScreen(repository: AuthRepository, onAllowed: () -> Unit, onSignOu
             if (busy) CircularProgressIndicator()
             Text(state?.message ?: "Verificando sua assinatura…")
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Text("Plano mensal: R$ 9,99")
-            Button(onClick = onSubscribe, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Assinar por R$ 9,99/mês")
+            Text("Pagamento único: R$ 9,99 por 30 dias, sem renovação automática.")
+            Button(
+                onClick = {
+                    val existing = qrCheckout
+                    val stillValid = existing?.let {
+                        runCatching { Instant.parse(it.expiresAt).isAfter(Instant.now()) }.getOrDefault(false)
+                    } == true
+                    if (stillValid) {
+                        showQr = true
+                    } else {
+                        scope.launch {
+                            creatingQr = true
+                            qrError = null
+                            try {
+                                qrCheckout = repository.createQrCheckout()
+                                showQr = true
+                            } catch (e: Exception) {
+                                qrError = e.message ?: "Não foi possível criar o QR."
+                            } finally { creatingQr = false }
+                        }
+                    }
+                },
+                enabled = !busy && !creatingQr,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (creatingQr) CircularProgressIndicator()
+                else Text("Pagar R$ 9,99 via QR (30 dias)")
             }
-            OutlinedButton(onClick = { refresh() }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                Text("Já paguei — verificar assinatura")
+            qrError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            OutlinedButton(
+                onClick = { refresh() },
+                enabled = !busy && !creatingQr,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Já paguei — verificar Premium") }
+            TextButton(onClick = onSubscribe, enabled = !busy && !creatingQr, modifier = Modifier.fillMaxWidth()) {
+                Text("Prefiro assinatura mensal com renovação automática")
             }
             OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sair da conta") }
-            Text("O pagamento é processado pelo Mercado Pago. O Premium será liberado após confirmação segura pelo servidor; voltar do checkout, sozinho, não libera acesso.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "O QR é uma cobrança avulsa. O Premium só será liberado depois que o servidor validar a notificação do Mercado Pago.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    if (showQr) {
+        qrCheckout?.let { checkout ->
+            QrCheckoutDialog(
+                checkout = checkout,
+                onDismiss = { showQr = false },
+                onVerify = { showQr = false; refresh() },
+            )
         }
     }
 }

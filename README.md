@@ -49,8 +49,9 @@ A versão original processava a análise localmente. A versão comercial em prep
 ## Versão comercial Jan Car (em desenvolvimento)
 
 - Nome exibido: **Jan Car**; identidade visual preta e dourada.
-- Plano pretendido: R$ 9,90/mês, com 3 dias de teste grátis e pagamentos Pix/cartão.
-- A tela apresenta a oferta comercial, mas **não processa pagamentos nem autentica usuários ainda**. Não libere o app comercialmente com base apenas na interface.
+- QR avulso: R$ 9,99 por 30 dias, sem renovação automática; existe também uma opção mensal recorrente separada.
+- O app autentica usuários com Supabase, cria a order QR no servidor e só libera Premium após webhook assinado confirmar o pagamento.
+- A integração está no código-fonte, mas **ainda não foi compilada nem executada neste ambiente**. Não distribua o APK antes de validar build e pagamento de ponta a ponta.
 - Para ativar autenticação e assinatura reais, configure um backend com verificação de identidade, período de teste calculado no servidor, webhook de pagamento verificado e consulta de entitlement pelo app. Credenciais privadas devem ficar exclusivamente no servidor/gerenciador de segredos, nunca no APK.
 - Não marque uma assinatura como ativa pelo retorno do aplicativo ou por uma tela de checkout. O backend deve validar o pagamento com o provedor antes de liberar os recursos.
 

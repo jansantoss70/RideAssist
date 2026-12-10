@@ -63,7 +63,7 @@ fun QrCheckoutDialog(checkout: QrCheckout, onDismiss: () -> Unit, onVerify: () -
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Pague com Pix", style = MaterialTheme.typography.titleLarge)
-                Text("Jan Car Premium • R$ 9,99 • 30 dias")
+                Text("Jan Car Premium • R$ 9,90 • 30 dias")
                 if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap,
